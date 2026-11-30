@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Pin the source and caller-installed runtimes to `oh-my-promptfoo@1.34.0` for per-test token reporting. Promptfoo remains at `0.125.1`.
+- Pin the source and caller-installed runtimes to `oh-my-promptfoo@1.34.1` for per-test token reporting. Promptfoo remains at `0.125.1`.
 ## 1.3.0 - 2026-11-27
 
 - Discover a matching installed runtime from the suite config directory on manual live evals, so callers can omit `toolchain-mode` and `dependency-directory`. Explicit inputs and the defaults for other runs are unchanged.
