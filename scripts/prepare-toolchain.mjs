@@ -9,6 +9,10 @@ const action = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const started = performance.now();
 const env = process.env;
 const requestedMode = env.OMP_TOOLCHAIN_MODE || "";
+const requestedPromptfoo = env.OMP_PROMPTFOO_VERSION || "latest";
+const stableVersion = /^\d+\.\d+\.\d+$/;
+if (requestedPromptfoo !== "latest" && !stableVersion.test(requestedPromptfoo))
+  throw new Error("promptfoo-version must be latest or an exact stable version");
 const requestedDependencies = env.OMP_DEPENDENCY_DIRECTORY;
 const workingDirectory = resolve(env.OMP_WORKING_DIRECTORY || ".");
 if (!["", "managed", "source", "installed"].includes(requestedMode))
@@ -46,10 +50,16 @@ async function discoverInstall(checkout) {
 
 const live = (env.OMP_EXECUTION_MODE || "live") === "live";
 const autoDiscover =
-  !requestedMode && env.GITHUB_EVENT_NAME === "workflow_dispatch" && live && env.OMP_CONFIG;
+  !requestedMode &&
+  requestedPromptfoo === "latest" &&
+  env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
+  live &&
+  env.OMP_CONFIG;
 const checkout = autoDiscover ? await realpath(env.GITHUB_WORKSPACE) : undefined;
 const discovered = checkout ? await discoverInstall(checkout) : undefined;
 const mode = requestedMode || (discovered ? "installed" : live ? "managed" : "source");
+if (mode !== "managed" && requestedPromptfoo !== "latest")
+  throw new Error("An explicit promptfoo-version requires managed mode");
 const output = async (values) => {
   if (process.argv[2] !== "--setup") values["toolchain-duration-ms"] = performance.now() - started;
   for (const [key, value] of Object.entries(values)) {
@@ -64,6 +74,7 @@ if (process.argv[2] === "--setup") {
     manifest: fromWorkspace("package.json"),
     "toolchain-cache-key": createHash("sha256")
       .update(await readFile(pin))
+      .update(requestedPromptfoo)
       .digest("hex"),
     "node-version-file": fromWorkspace(".node-version"),
     "artifact-name": `promptfoo-results-${crypto.randomUUID()}`,
@@ -77,9 +88,27 @@ if (process.argv.length > 2) throw new Error("Unexpected toolchain setup argumen
 // the package's complete build toolchain together.
 const { repository, revision, installed } = JSON.parse(await readFile(pin, "utf8"));
 if (mode !== "source") {
+  let promptfooVersion = installed.promptfooVersion;
   let dependencyDirectory = resolve(workingDirectory, requestedDependencies || ".");
   if (mode === "managed") {
     const prefix = await mkdtemp(join(env.RUNNER_TEMP, "oh-my-promptfoo-managed-"));
+    const npmEnv = { ...env, npm_config_cache: join(env.RUNNER_TEMP, "oh-my-promptfoo-npm-cache") };
+    promptfooVersion =
+      requestedPromptfoo === "latest"
+        ? JSON.parse(
+            execFileSync(
+              "npm",
+              ["view", "promptfoo@latest", "version", "--json", "--prefer-online"],
+              {
+                cwd: workingDirectory,
+                env: npmEnv,
+                encoding: "utf8",
+              },
+            ),
+          )
+        : requestedPromptfoo;
+    if (typeof promptfooVersion !== "string" || !stableVersion.test(promptfooVersion))
+      throw new Error("npm did not resolve promptfoo@latest to an exact stable version");
     execFileSync(
       "npm",
       [
@@ -94,11 +123,11 @@ if (mode !== "source") {
         "--no-audit",
         "--no-fund",
         `oh-my-promptfoo@${installed.packageVersion}`,
-        `promptfoo@${installed.promptfooVersion}`,
+        `promptfoo@${promptfooVersion}`,
       ],
       {
         stdio: "inherit",
-        env: { ...env, npm_config_cache: join(env.RUNNER_TEMP, "oh-my-promptfoo-npm-cache") },
+        env: npmEnv,
       },
     );
     dependencyDirectory = join(prefix, "node_modules");
@@ -116,7 +145,7 @@ if (mode !== "source") {
       .then(JSON.parse)
       .catch(() => null);
     if (metadata?.name === "promptfoo") {
-      if (metadata.version !== installed.promptfooVersion)
+      if (metadata.version !== promptfooVersion)
         throw new Error("Installed Promptfoo version must match the reviewed toolchain pin");
       break;
     }
@@ -142,7 +171,7 @@ if (mode !== "source") {
     ),
   });
   console.log(
-    `Using reviewed ${mode} oh-my-promptfoo ${installed.packageVersion} and Promptfoo ${installed.promptfooVersion}.`,
+    `Using reviewed ${mode} oh-my-promptfoo ${installed.packageVersion} and Promptfoo ${promptfooVersion}.`,
   );
   process.exit(0);
 }

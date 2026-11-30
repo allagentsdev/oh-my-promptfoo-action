@@ -5,8 +5,11 @@ branding:
   color: purple
 inputs:
   toolchain-mode:
-    description: managed installs the release pins; source builds the reviewed checkout; installed uses dependency-directory
+    description: managed installs the published runtime; source builds the reviewed checkout; installed uses dependency-directory
     default: ""
+  promptfoo-version:
+    description: Promptfoo npm version for managed mode (latest or an exact stable version)
+    default: "latest"
   dependency-directory:
     description: Caller-installed node_modules directory relative to working-directory; required only with toolchain-mode installed
     default: ""
@@ -116,6 +119,7 @@ runs:
       env:
         OMP_ACTION_PATH: ${{ github.action_path }}
         OMP_TOOLCHAIN_MODE: ${{ inputs.toolchain-mode }}
+        OMP_PROMPTFOO_VERSION: ${{ inputs.promptfoo-version }}
         OMP_DEPENDENCY_DIRECTORY: ${{ inputs.dependency-directory }}
         OMP_WORKING_DIRECTORY: ${{ inputs.working-directory }}
         OMP_CONFIG: ${{ inputs.config }}
@@ -141,6 +145,7 @@ runs:
       env:
         OMP_ACTION_PATH: ${{ github.action_path }}
         OMP_TOOLCHAIN_MODE: ${{ inputs.toolchain-mode }}
+        OMP_PROMPTFOO_VERSION: ${{ inputs.promptfoo-version }}
         OMP_DEPENDENCY_DIRECTORY: ${{ inputs.dependency-directory }}
         OMP_WORKING_DIRECTORY: ${{ inputs.working-directory }}
         OMP_CONFIG: ${{ inputs.config }}

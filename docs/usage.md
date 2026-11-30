@@ -131,12 +131,12 @@ output and sharing ownership stay with the Action.
 
 ### Let the Action install the runtime
 
-A live eval without a caller-installed runtime uses the exact published
-`oh-my-promptfoo` and `promptfoo` versions in the Action release. The Action
-installs them in runner temp with npm lifecycle scripts disabled and caches
-npm downloads using the release pins as part of the cache key. A caller can
-upgrade both packages by changing its Action ref. Provider dependencies
-that the eval itself needs still belong to the caller.
+A live eval without a caller-installed runtime installs the Action release's
+exact `oh-my-promptfoo` version and resolves `promptfoo@latest` when the run
+starts. Set `promptfoo-version` to an exact version if you want to control
+when Promptfoo upgrades. The Action installs both packages in runner temp
+with npm lifecycle scripts disabled and caches npm downloads. Provider
+dependencies that the eval itself needs still belong to the caller.
 
 Set `toolchain-mode: managed` to select this path explicitly, including
 when the checkout already contains a runtime.
@@ -148,7 +148,7 @@ For a manually dispatched live evaluation, omit `toolchain-mode` and
 `node_modules/oh-my-promptfoo` starting beside the suite config and walking up
 within the checkout. The nearest install must match both reviewed package pins.
 A mismatch fails rather than falling back; if there is no install, the Action
-installs its release-pinned packages. Only use discovery with a trusted checkout and dependency
+uses managed mode. Only use discovery with a trusted checkout and dependency
 installation. Set `toolchain-mode: source` to skip discovery explicitly.
 
 Report and replay runs default to source mode. To reuse an
