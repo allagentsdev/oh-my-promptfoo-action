@@ -129,6 +129,18 @@ output and sharing ownership stay with the Action.
 
 ## Inputs
 
+### Let the Action install the runtime
+
+A live eval without a caller-installed runtime uses the exact published
+`oh-my-promptfoo` and `promptfoo` versions in the Action release. The Action
+installs them in runner temp with npm lifecycle scripts disabled and caches
+npm downloads using the release pins as part of the cache key. A caller can
+upgrade both packages by changing its Action ref. Provider dependencies
+that the eval itself needs still belong to the caller.
+
+Set `toolchain-mode: managed` to select this path explicitly, including
+when the checkout already contains a runtime.
+
 ### Use packages installed by the caller
 
 For a manually dispatched live evaluation, omit `toolchain-mode` and
@@ -136,10 +148,10 @@ For a manually dispatched live evaluation, omit `toolchain-mode` and
 `node_modules/oh-my-promptfoo` starting beside the suite config and walking up
 within the checkout. The nearest install must match both reviewed package pins.
 A mismatch fails rather than falling back; if there is no install, the Action
-builds its reviewed source. Only use this with a trusted checkout and dependency
+installs its release-pinned packages. Only use discovery with a trusted checkout and dependency
 installation. Set `toolchain-mode: source` to skip discovery explicitly.
 
-Other events and report/replay runs still default to source mode. To reuse an
+Report and replay runs default to source mode. To reuse an
 install explicitly, set both inputs as shown below.
 
 For environments that require their own dependency installation and registry
@@ -165,14 +177,14 @@ the Action. This mode supports live evaluation, current external-run reporting a
 recorded replay. External-run reporting requires the original `native-exit-code`;
 a passing export cannot hide a runtime failure or unknown process status.
 
-The default `source` mode builds the reviewed immutable source and frozen
+The `source` mode builds the reviewed immutable source and frozen
 lockfile, including any explicit source dependencies in that lockfile. Its registry
 installs inherit caller configuration; installs fail without retrying a different
 feed. Select installed mode when the caller must own the entire dependency route.
 
 | Input                     | Default                  | Purpose                                                                                        |
 | ------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------- |
-| `toolchain-mode`          | Empty                    | Discover on manual live runs, otherwise use `source`; explicit modes override.                 |
+| `toolchain-mode`          | Empty                    | Managed for live, source for report/replay. Manual live runs check for an installed runtime.   |
 | `dependency-directory`    | Empty                    | Caller node_modules directory relative to working-directory; required only for installed mode  |
 | `config`                  | Required                 | One native config, relative to `working-directory`                                             |
 | `execution-mode`          | `live`                   | `live` evaluates; `report` renders a current external run; `replay` renders historical results |
@@ -232,7 +244,7 @@ preserving the evaluation's existing outputs and private files.
 
 [toolchain.json](../toolchain.json) pins the exact public `oh-my-promptfoo` source
 commit containing the eval/report CLI and replay support. The Action fetches
-that immutable commit into a fresh
+that immutable commit in source mode into a fresh
 runner temporary directory, installs its frozen lockfile without dependency
 scripts, then builds and invokes the package. It does not execute a floating
 branch or latest npm version. Node 22.22.1, pnpm 10.34.7 and Promptfoo 0.125.1 are

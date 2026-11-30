@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { appendFile, lstat, mkdtemp, readFile, realpath, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -10,8 +11,8 @@ const env = process.env;
 const requestedMode = env.OMP_TOOLCHAIN_MODE || "";
 const requestedDependencies = env.OMP_DEPENDENCY_DIRECTORY;
 const workingDirectory = resolve(env.OMP_WORKING_DIRECTORY || ".");
-if (!["", "source", "installed"].includes(requestedMode))
-  throw new Error("toolchain-mode must be source or installed when specified");
+if (!["", "managed", "source", "installed"].includes(requestedMode))
+  throw new Error("toolchain-mode must be managed, source, or installed when specified");
 if ((requestedMode === "installed") !== Boolean(requestedDependencies))
   throw new Error("dependency-directory is required only with toolchain-mode installed");
 
@@ -43,14 +44,12 @@ async function discoverInstall(checkout) {
   }
 }
 
+const live = (env.OMP_EXECUTION_MODE || "live") === "live";
 const autoDiscover =
-  !requestedMode &&
-  env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
-  (env.OMP_EXECUTION_MODE || "live") === "live" &&
-  env.OMP_CONFIG;
+  !requestedMode && env.GITHUB_EVENT_NAME === "workflow_dispatch" && live && env.OMP_CONFIG;
 const checkout = autoDiscover ? await realpath(env.GITHUB_WORKSPACE) : undefined;
 const discovered = checkout ? await discoverInstall(checkout) : undefined;
-const mode = requestedMode || (discovered ? "installed" : "source");
+const mode = requestedMode || (discovered ? "installed" : live ? "managed" : "source");
 const output = async (values) => {
   if (process.argv[2] !== "--setup") values["toolchain-duration-ms"] = performance.now() - started;
   for (const [key, value] of Object.entries(values)) {
@@ -58,10 +57,14 @@ const output = async (values) => {
     await appendFile(process.env.GITHUB_OUTPUT, `${key}<<${delimiter}\n${value}\n${delimiter}\n`);
   }
 };
+const pin = new URL("../toolchain.json", import.meta.url);
 if (process.argv[2] === "--setup") {
   const fromWorkspace = (file) => relative(process.env.GITHUB_WORKSPACE, join(action, file));
   await output({
     manifest: fromWorkspace("package.json"),
+    "toolchain-cache-key": createHash("sha256")
+      .update(await readFile(pin))
+      .digest("hex"),
     "node-version-file": fromWorkspace(".node-version"),
     "artifact-name": `promptfoo-results-${crypto.randomUUID()}`,
     "toolchain-mode": mode,
@@ -72,13 +75,35 @@ if (process.argv.length > 2) throw new Error("Unexpected toolchain setup argumen
 
 // The reviewed source and its frozen lockfile pin the public CLI, Promptfoo and
 // the package's complete build toolchain together.
-const { repository, revision, installed } = JSON.parse(
-  await readFile(new URL("../toolchain.json", import.meta.url), "utf8"),
-);
-if (mode === "installed") {
-  const directory =
-    discovered ??
-    (await realpath(resolve(workingDirectory, requestedDependencies, "oh-my-promptfoo")));
+const { repository, revision, installed } = JSON.parse(await readFile(pin, "utf8"));
+if (mode !== "source") {
+  let dependencyDirectory = resolve(workingDirectory, requestedDependencies || ".");
+  if (mode === "managed") {
+    const prefix = await mkdtemp(join(env.RUNNER_TEMP, "oh-my-promptfoo-managed-"));
+    execFileSync(
+      "npm",
+      [
+        "install",
+        "--prefix",
+        prefix,
+        "--no-save",
+        "--no-package-lock",
+        "--ignore-scripts",
+        "--include=optional",
+        "--prefer-offline",
+        "--no-audit",
+        "--no-fund",
+        `oh-my-promptfoo@${installed.packageVersion}`,
+        `promptfoo@${installed.promptfooVersion}`,
+      ],
+      {
+        stdio: "inherit",
+        env: { ...env, npm_config_cache: join(env.RUNNER_TEMP, "oh-my-promptfoo-npm-cache") },
+      },
+    );
+    dependencyDirectory = join(prefix, "node_modules");
+  }
+  const directory = discovered ?? (await realpath(join(dependencyDirectory, "oh-my-promptfoo")));
   const manifest = JSON.parse(await readFile(join(directory, "package.json"), "utf8"));
   if (manifest.name !== "oh-my-promptfoo" || manifest.version !== installed?.packageVersion)
     throw new Error("Installed oh-my-promptfoo version must match the reviewed toolchain pin");
@@ -117,7 +142,7 @@ if (mode === "installed") {
     ),
   });
   console.log(
-    `Using reviewed installed oh-my-promptfoo ${installed.packageVersion} and Promptfoo ${installed.promptfooVersion}.`,
+    `Using reviewed ${mode} oh-my-promptfoo ${installed.packageVersion} and Promptfoo ${installed.promptfooVersion}.`,
   );
   process.exit(0);
 }

@@ -20,7 +20,7 @@ if (mode !== "live") {
     fail("Report mode requires native-exit-code: 0-255 or unknown");
   if (mode === "report" && Number(env.OMP_NATIVE_EXIT_CODE) > 255)
     fail("native-exit-code must be 0-255 or unknown");
-  if (mode === "report" && env.OMP_TOOLCHAIN_MODE === "installed") {
+  if (mode === "report" && ["installed", "managed"].includes(env.OMP_TOOLCHAIN_MODE)) {
     const help = spawnSync(process.execPath, [env.OMP_CLI_PATH, "--help"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
