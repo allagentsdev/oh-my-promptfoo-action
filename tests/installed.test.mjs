@@ -133,7 +133,10 @@ require('node:module').syncBuiltinESMExports();\n`,
     })) {
       const output = join(temporary, `${label}-setup-outputs`);
       await prepare({ ...discovery, ...overrides, GITHUB_OUTPUT: output }, ["--setup"]);
-      assert.equal(outputs(await readFile(output, "utf8"))["toolchain-mode"], "source");
+      assert.equal(
+        outputs(await readFile(output, "utf8"))["toolchain-mode"],
+        label === "pullRequest" ? "managed" : "source",
+      );
     }
     const resultOutput = join(temporary, "eval-outputs");
     const summary = join(temporary, "summary.md");
@@ -270,7 +273,7 @@ test("manual live setup discovers the closest checkout install without selecting
       });
       return outputs(await readFile(output, "utf8"))["toolchain-mode"];
     };
-    assert.equal(await setup(), "source");
+    assert.equal(await setup(), "managed");
     const install = join(checkout, "evals/node_modules/oh-my-promptfoo");
     await mkdir(install, { recursive: true });
     assert.equal(await setup(), "installed");
@@ -288,6 +291,7 @@ test("runtime input ownership rejects invalid modes and ambiguous dependency dir
     for (const [mode, dependencies] of [
       ["unknown", ""],
       ["source", "node_modules"],
+      ["managed", "node_modules"],
       ["installed", ""],
     ]) {
       const file = join(directory, "outputs");

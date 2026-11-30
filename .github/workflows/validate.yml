@@ -66,6 +66,8 @@ jobs:
       - run: pnpm lint
       - name: Prepare the actual source-pinned toolchain
         id: runtime
+        env:
+          OMP_TOOLCHAIN_MODE: source
         run: node scripts/prepare-toolchain.mjs
       - run: pnpm test
         env:
@@ -253,6 +255,8 @@ jobs:
           node-version-file: .node-version
       - name: Prepare the reviewed native CLI
         id: runtime
+        env:
+          OMP_TOOLCHAIN_MODE: source
         run: node scripts/prepare-toolchain.mjs
       - name: Run the native CLI with an intentional assertion failure
         id: native

@@ -172,6 +172,7 @@ fs.writeFileSync('packages/oh-my-promptfoo/dist/registry-receipt.json', JSON.str
           cwd: directory,
           env: {
             ...env,
+            OMP_TOOLCHAIN_MODE: "source",
             RUNNER_TEMP: temporary,
             GITHUB_OUTPUT: output,
             npm_config_store_dir: join(directory, `${label}-store`),

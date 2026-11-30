@@ -5,7 +5,7 @@ branding:
   color: purple
 inputs:
   toolchain-mode:
-    description: source builds the reviewed toolchain; installed uses dependency-directory; omitted allows discovery for manual live evals
+    description: managed installs the release pins; source builds the reviewed checkout; installed uses dependency-directory
     default: ""
   dependency-directory:
     description: Caller-installed node_modules directory relative to working-directory; required only with toolchain-mode installed
@@ -124,6 +124,12 @@ runs:
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
       with:
         node-version-file: ${{ steps.toolchain.outputs.node-version-file }}
+        package-manager-cache: false
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      if: ${{ steps.toolchain.outputs.toolchain-mode == 'managed' }}
+      with:
+        path: ${{ runner.temp }}/oh-my-promptfoo-npm-cache/_cacache
+        key: oh-my-promptfoo-npm-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.toolchain-cache-key }}
     - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       if: ${{ steps.toolchain.outputs.toolchain-mode == 'source' }}
       with:
