@@ -251,7 +251,7 @@ commit containing the eval/report CLI and replay support. The Action fetches
 that immutable commit in source mode into a fresh
 runner temporary directory, installs its frozen lockfile without dependency
 scripts, then builds and invokes the package. It does not execute a floating
-branch or latest npm version. Node 22.22.1, pnpm 10.34.7 and Promptfoo 0.125.1 are
+branch or latest npm version. Node 22.22.2, pnpm 10.34.7 and Promptfoo 0.125.1 are
 pinned. GitHub credentials are not needed to fetch the public source.
 
 Dependency installs inherit the caller's package-manager configuration, including
