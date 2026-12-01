@@ -129,11 +129,20 @@ runs:
       with:
         node-version-file: ${{ steps.toolchain.outputs.node-version-file }}
         package-manager-cache: false
+    - name: Resolve managed Promptfoo version
+      id: managed
+      if: ${{ steps.toolchain.outputs.toolchain-mode == 'managed' }}
+      shell: bash
+      env:
+        OMP_ACTION_PATH: ${{ github.action_path }}
+        OMP_TOOLCHAIN_MODE: managed
+        OMP_PROMPTFOO_VERSION: ${{ inputs.promptfoo-version }}
+      run: node "$OMP_ACTION_PATH/scripts/prepare-toolchain.mjs" --resolve-managed
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       if: ${{ steps.toolchain.outputs.toolchain-mode == 'managed' }}
       with:
         path: ${{ runner.temp }}/oh-my-promptfoo-npm-cache/_cacache
-        key: oh-my-promptfoo-npm-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.toolchain-cache-key }}
+        key: oh-my-promptfoo-npm-${{ runner.os }}-${{ runner.arch }}-${{ steps.managed.outputs.toolchain-cache-key }}
     - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       if: ${{ steps.toolchain.outputs.toolchain-mode == 'source' }}
       with:
@@ -144,7 +153,9 @@ runs:
       shell: bash
       env:
         OMP_ACTION_PATH: ${{ github.action_path }}
-        OMP_TOOLCHAIN_MODE: ${{ inputs.toolchain-mode }}
+        OMP_TOOLCHAIN_MODE: ${{ steps.toolchain.outputs.toolchain-mode == 'managed' && 'managed' || inputs.toolchain-mode }}
+        OMP_MANAGED_PREFIX: ${{ steps.managed.outputs.install-prefix }}
+        OMP_RESOLVED_PROMPTFOO_VERSION: ${{ steps.managed.outputs.promptfoo-version }}
         OMP_PROMPTFOO_VERSION: ${{ inputs.promptfoo-version }}
         OMP_DEPENDENCY_DIRECTORY: ${{ inputs.dependency-directory }}
         OMP_WORKING_DIRECTORY: ${{ inputs.working-directory }}

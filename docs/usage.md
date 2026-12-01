@@ -135,7 +135,11 @@ A live eval without a caller-installed runtime installs the exact
 `oh-my-promptfoo` and `promptfoo` versions pinned by the Action release.
 Set `promptfoo-version: latest` to test the current npm release, or set an
 exact version to test a specific release. The Action installs both packages
-in runner temp with npm lifecycle scripts disabled and caches npm downloads.
+in runner temp with npm lifecycle scripts disabled and caches npm downloads
+by the resolved version. Version lookup and installation share the same npm
+configuration. Set registry options through the environment or npm user config
+for this temporary project.
+
 Provider dependencies that the eval itself needs still belong to the caller.
 
 Set `toolchain-mode: managed` to select this path explicitly, including

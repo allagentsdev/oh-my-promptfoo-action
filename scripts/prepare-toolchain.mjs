@@ -65,54 +65,75 @@ const mode = requestedMode || (discovered ? "installed" : live ? "managed" : "so
 if (mode !== "managed" && requestedPromptfoo)
   throw new Error("An explicit promptfoo-version requires managed mode");
 const output = async (values) => {
-  if (process.argv[2] !== "--setup") values["toolchain-duration-ms"] = performance.now() - started;
+  if (process.argv.length === 2) values["toolchain-duration-ms"] = performance.now() - started;
   for (const [key, value] of Object.entries(values)) {
     const delimiter = crypto.randomUUID();
     await appendFile(process.env.GITHUB_OUTPUT, `${key}<<${delimiter}\n${value}\n${delimiter}\n`);
   }
 };
-const pin = new URL("../toolchain.json", import.meta.url);
+const pin = await readFile(new URL("../toolchain.json", import.meta.url));
 if (process.argv[2] === "--setup") {
   const fromWorkspace = (file) => relative(process.env.GITHUB_WORKSPACE, join(action, file));
   await output({
     manifest: fromWorkspace("package.json"),
-    "toolchain-cache-key": createHash("sha256")
-      .update(await readFile(pin))
-      .update(requestedPromptfoo)
-      .digest("hex"),
     "node-version-file": fromWorkspace(".node-version"),
     "artifact-name": `promptfoo-results-${crypto.randomUUID()}`,
     "toolchain-mode": mode,
   });
   process.exit(0);
 }
+const { repository, revision, installed } = JSON.parse(pin);
+const npmEnv = {
+  ...env,
+  npm_config_cache: env.RUNNER_TEMP && join(env.RUNNER_TEMP, "oh-my-promptfoo-npm-cache"),
+};
+
+async function resolveManaged() {
+  const prefix = await mkdtemp(join(env.RUNNER_TEMP, "oh-my-promptfoo-managed-"));
+  const version =
+    requestedPromptfoo === "latest"
+      ? JSON.parse(
+          execFileSync(
+            "npm",
+            [
+              "view",
+              "promptfoo@latest",
+              "version",
+              "--json",
+              "--prefer-online",
+              "--prefix",
+              prefix,
+            ],
+            { cwd: prefix, env: npmEnv, encoding: "utf8" },
+          ),
+        )
+      : requestedPromptfoo || installed.promptfooVersion;
+  if (typeof version !== "string" || !stableVersion.test(version))
+    throw new Error("Expected an exact stable Promptfoo version");
+  return { prefix, version };
+}
+
+if (process.argv[2] === "--resolve-managed" && mode === "managed") {
+  const { prefix, version } = await resolveManaged();
+  await output({
+    "install-prefix": prefix,
+    "promptfoo-version": version,
+    "toolchain-cache-key": createHash("sha256").update(pin).update(version).digest("hex"),
+  });
+  process.exit(0);
+}
 if (process.argv.length > 2) throw new Error("Unexpected toolchain setup argument");
 
-// The reviewed source and its frozen lockfile pin the public CLI, Promptfoo and
-// the package's complete build toolchain together.
-const { repository, revision, installed } = JSON.parse(await readFile(pin, "utf8"));
 if (mode !== "source") {
   let promptfooVersion = installed.promptfooVersion;
   let dependencyDirectory = resolve(workingDirectory, requestedDependencies || ".");
   if (mode === "managed") {
-    const prefix = await mkdtemp(join(env.RUNNER_TEMP, "oh-my-promptfoo-managed-"));
-    const npmEnv = { ...env, npm_config_cache: join(env.RUNNER_TEMP, "oh-my-promptfoo-npm-cache") };
-    promptfooVersion =
-      requestedPromptfoo === "latest"
-        ? JSON.parse(
-            execFileSync(
-              "npm",
-              ["view", "promptfoo@latest", "version", "--json", "--prefer-online"],
-              {
-                cwd: workingDirectory,
-                env: npmEnv,
-                encoding: "utf8",
-              },
-            ),
-          )
-        : requestedPromptfoo || promptfooVersion;
-    if (typeof promptfooVersion !== "string" || !stableVersion.test(promptfooVersion))
-      throw new Error("npm did not resolve promptfoo@latest to an exact stable version");
+    const { prefix, version } =
+      env.OMP_MANAGED_PREFIX && env.OMP_RESOLVED_PROMPTFOO_VERSION
+        ? { prefix: env.OMP_MANAGED_PREFIX, version: env.OMP_RESOLVED_PROMPTFOO_VERSION }
+        : await resolveManaged();
+    if (!stableVersion.test(version)) throw new Error("Expected an exact stable Promptfoo version");
+    promptfooVersion = version;
     execFileSync(
       "npm",
       [
@@ -130,6 +151,7 @@ if (mode !== "source") {
         `promptfoo@${promptfooVersion}`,
       ],
       {
+        cwd: prefix,
         stdio: "inherit",
         env: npmEnv,
       },
