@@ -126,7 +126,7 @@ require('node:module').syncBuiltinESMExports();\n`,
     assert.equal(discovered["cli-path"], runtime["cli-path"]);
     assert.equal(discovered["reporting-path"], runtime["reporting-path"]);
     for (const [label, overrides] of Object.entries({
-      pullRequest: { GITHUB_EVENT_NAME: "pull_request" },
+      pullRequestTarget: { GITHUB_EVENT_NAME: "pull_request_target" },
       replay: { OMP_EXECUTION_MODE: "replay" },
       report: { OMP_EXECUTION_MODE: "report" },
       source: { OMP_TOOLCHAIN_MODE: "source" },
@@ -135,7 +135,7 @@ require('node:module').syncBuiltinESMExports();\n`,
       await prepare({ ...discovery, ...overrides, GITHUB_OUTPUT: output }, ["--setup"]);
       assert.equal(
         outputs(await readFile(output, "utf8"))["toolchain-mode"],
-        label === "pullRequest" ? "managed" : "source",
+        label === "pullRequestTarget" ? "managed" : "source",
       );
     }
     const resultOutput = join(temporary, "eval-outputs");
@@ -245,7 +245,7 @@ require('node:module').syncBuiltinESMExports();\n`,
   }
 });
 
-test("manual live setup discovers the closest checkout install without selecting an outside package", async () => {
+test("live setup discovers checkout installs on supported triggers without selecting an outside package", async () => {
   const directory = await mkdtemp(join(tmpdir(), "runtime-discovery-"));
   try {
     const checkout = join(directory, "checkout");
@@ -277,7 +277,9 @@ test("manual live setup discovers the closest checkout install without selecting
     assert.equal(await setup(), "managed");
     const install = join(checkout, "evals/node_modules/oh-my-promptfoo");
     await mkdir(install, { recursive: true });
-    assert.equal(await setup(), "installed");
+    for (const event of ["workflow_dispatch", "schedule", "push", "pull_request"]) {
+      assert.equal(await setup({ GITHUB_EVENT_NAME: event }), "installed", event);
+    }
     assert.equal(await setup({ OMP_PROMPTFOO_VERSION: pin.promptfooVersion }), "managed");
     assert.equal(await setup({ OMP_PROMPTFOO_VERSION: "latest" }), "managed");
     await assert.rejects(setup({ OMP_PROMPTFOO_VERSION: "^0.125.1" }), /promptfoo-version/);

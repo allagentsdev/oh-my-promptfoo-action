@@ -53,10 +53,11 @@ async function discoverInstall(checkout) {
 }
 
 const live = (env.OMP_EXECUTION_MODE || "live") === "live";
+const discoveryEvents = new Set(["workflow_dispatch", "schedule", "push", "pull_request"]);
 const autoDiscover =
   !requestedMode &&
   !requestedPromptfoo &&
-  env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
+  discoveryEvents.has(env.GITHUB_EVENT_NAME) &&
   live &&
   env.OMP_CONFIG;
 const checkout = autoDiscover ? await realpath(env.GITHUB_WORKSPACE) : undefined;
