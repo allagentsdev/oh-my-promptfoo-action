@@ -173,7 +173,6 @@ runs:
         OMP_TOOLCHAIN_MODE: ${{ steps.toolchain.outputs.toolchain-mode }}
         OMP_RESULTS: ${{ inputs.results }}
         OMP_NATIVE_EXIT_CODE: ${{ inputs.native-exit-code }}
-        OMP_MANAGED_PREFIX: ${{ steps.managed.outputs.install-prefix }}
         OMP_CLI_PATH: ${{ steps.runtime.outputs.cli-path }}
         ALLAGENTS_EVAL_TOOLCHAIN_MS: ${{ steps.runtime.outputs.toolchain-duration-ms }}
         OMP_CONFIG: ${{ inputs.config }}

@@ -58,13 +58,6 @@ args.push(
   env.OMP_PUBLIC_LABELS || "false",
   "--github",
 );
-const childEnv =
-  mode === "live" && env.OMP_TOOLCHAIN_MODE === "managed" && env.OMP_MANAGED_PREFIX
-    ? { ...env, PROMPTFOO_PACKAGE_FALLBACK_DIR: env.OMP_MANAGED_PREFIX }
-    : env;
-const child = spawnSync(process.execPath, [env.OMP_CLI_PATH, ...args], {
-  stdio: "inherit",
-  env: childEnv,
-});
+const child = spawnSync(process.execPath, [env.OMP_CLI_PATH, ...args], { stdio: "inherit" });
 if (child.error) console.error("The evaluation command could not start");
 process.exitCode = child.status ?? 1;

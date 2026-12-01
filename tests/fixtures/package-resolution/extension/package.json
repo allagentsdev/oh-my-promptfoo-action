@@ -1,0 +1,8 @@
+{
+  "name": "package-resolution-smoke",
+  "type": "module",
+  "exports": {
+    "./provider": "./provider.mjs",
+    "./assertion": "./assertion.mjs"
+  }
+}

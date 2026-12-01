@@ -140,7 +140,12 @@ by the resolved version. Version lookup and installation share the same npm
 configuration. Set registry options through the environment or npm user config
 for this temporary project.
 
-Provider dependencies that the eval itself needs still belong to the caller.
+Promptfoo resolves `package:` providers and assertions from the suite config
+directory and its ancestors. The managed runtime lives in runner temp, outside
+that search path. If your suite references `oh-my-promptfoo` or another extension
+via `package:`, install the extension under `node_modules` beside the suite or in
+a parent directory. Use caller-installed mode when the suite also uses that
+installation as its Action runtime.
 
 Set `toolchain-mode: managed` to select this path explicitly, including
 when the checkout already contains a runtime.
@@ -251,7 +256,7 @@ commit containing the eval/report CLI and replay support. The Action fetches
 that immutable commit in source mode into a fresh
 runner temporary directory, installs its frozen lockfile without dependency
 scripts, then builds and invokes the package. It does not execute a floating
-branch or latest npm version. Node 22.22.2, pnpm 10.34.7 and Promptfoo 0.125.1 are
+branch or latest npm version. Node 22.22.1, pnpm 10.34.7 and Promptfoo 0.125.1 are
 pinned. GitHub credentials are not needed to fetch the public source.
 
 Dependency installs inherit the caller's package-manager configuration, including
