@@ -153,8 +153,10 @@ when the checkout already contains a runtime.
 ### Use packages installed by the caller
 
 For live evaluations triggered by a manual dispatch, schedule, push, or
-`pull_request`, omit `toolchain-mode` and `dependency-directory` to discover
-an existing runtime. The Action searches for
+`pull_request`, leave `toolchain-mode`, `dependency-directory`, and
+`promptfoo-version` unset to discover an existing runtime. Setting
+`promptfoo-version` selects managed mode even when a matching runtime is
+already installed. The Action searches for
 `node_modules/oh-my-promptfoo` starting beside the suite config and walking up
 within the checkout. The nearest install must match both reviewed package pins.
 A mismatch fails rather than falling back; if there is no install, the Action
