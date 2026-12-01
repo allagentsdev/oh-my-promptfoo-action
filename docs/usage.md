@@ -152,13 +152,17 @@ when the checkout already contains a runtime.
 
 ### Use packages installed by the caller
 
-For a manually dispatched live evaluation, omit `toolchain-mode` and
-`dependency-directory` to discover an existing runtime. The Action searches for
+For live evaluations triggered by a manual dispatch, schedule, push, or
+`pull_request`, leave `toolchain-mode`, `dependency-directory`, and
+`promptfoo-version` unset to discover an existing runtime. Setting
+`promptfoo-version` selects managed mode even when a matching runtime is
+already installed. The Action searches for
 `node_modules/oh-my-promptfoo` starting beside the suite config and walking up
 within the checkout. The nearest install must match both reviewed package pins.
 A mismatch fails rather than falling back; if there is no install, the Action
 uses managed mode. Only use discovery with a trusted checkout and dependency
-installation. Set `toolchain-mode: source` to skip discovery explicitly.
+installation. On `pull_request_target`, use the managed runtime or select a mode
+explicitly. Set `toolchain-mode: managed` to always use the Action-managed runtime.
 
 Report and replay runs default to source mode. To reuse an
 install explicitly, set both inputs as shown below.
@@ -193,7 +197,7 @@ feed. Select installed mode when the caller must own the entire dependency route
 
 | Input                     | Default                  | Purpose                                                                                        |
 | ------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------- |
-| `toolchain-mode`          | Empty                    | Managed for live, source for report/replay. Manual live runs check for an installed runtime.   |
+| `toolchain-mode`          | Empty                    | Live checks for an installed runtime on supported triggers. Report/replay use source.          |
 | `dependency-directory`    | Empty                    | Caller node_modules directory relative to working-directory; required only for installed mode  |
 | `config`                  | Required                 | One native config, relative to `working-directory`                                             |
 | `execution-mode`          | `live`                   | `live` evaluates; `report` renders a current external run; `replay` renders historical results |
