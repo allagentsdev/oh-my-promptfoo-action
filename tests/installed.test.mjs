@@ -254,7 +254,7 @@ test("manual live setup discovers the closest checkout install without selecting
     await mkdir(suite, { recursive: true });
     await mkdir(outside, { recursive: true });
     await writeFile(join(suite, "promptfooconfig.yaml"), "{}");
-    const setup = async () => {
+    const setup = async (overrides = {}) => {
       const output = join(directory, "outputs");
       await writeFile(output, "");
       await execute(process.execPath, [join(root, "scripts/prepare-toolchain.mjs"), "--setup"], {
@@ -269,6 +269,7 @@ test("manual live setup discovers the closest checkout install without selecting
           GITHUB_EVENT_NAME: "workflow_dispatch",
           GITHUB_WORKSPACE: checkout,
           GITHUB_OUTPUT: output,
+          ...overrides,
         },
       });
       return outputs(await readFile(output, "utf8"))["toolchain-mode"];
@@ -277,6 +278,13 @@ test("manual live setup discovers the closest checkout install without selecting
     const install = join(checkout, "evals/node_modules/oh-my-promptfoo");
     await mkdir(install, { recursive: true });
     assert.equal(await setup(), "installed");
+    assert.equal(await setup({ OMP_PROMPTFOO_VERSION: pin.promptfooVersion }), "managed");
+    assert.equal(await setup({ OMP_PROMPTFOO_VERSION: "latest" }), "managed");
+    await assert.rejects(setup({ OMP_PROMPTFOO_VERSION: "^0.125.1" }), /promptfoo-version/);
+    await assert.rejects(
+      setup({ OMP_PROMPTFOO_VERSION: pin.promptfooVersion, OMP_TOOLCHAIN_MODE: "source" }),
+      /requires managed mode/,
+    );
     await rm(install, { recursive: true });
     await symlink(outside, install, "dir");
     await assert.rejects(setup(), /Discovered runtime must stay inside the checkout/);

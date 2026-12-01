@@ -1,0 +1,8 @@
+prompts: ["{{message}}"]
+providers: ["package:package-resolution-smoke/provider:Echo"]
+tests:
+  - vars:
+      message: hello from the caller
+    assert:
+      - type: javascript
+        value: package:package-resolution-smoke/assertion:check

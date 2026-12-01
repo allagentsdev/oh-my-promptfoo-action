@@ -48,6 +48,36 @@ jobs:
           assert.equal(result.results.results.length, 4);
           assert.ok(result.results.results.every(row => row.success));
           NODE
+      - name: Set up a nested suite with caller-installed extensions
+        env:
+          CALLER: ${{ runner.temp }}/installed-runtime
+        run: |
+          mkdir -p "$CALLER/evals"
+          cp tests/fixtures/package-resolution/promptfooconfig.yaml "$CALLER/evals/"
+          cp -R tests/fixtures/package-resolution/extension "$CALLER/node_modules/package-resolution-smoke"
+      - uses: ./
+        id: package-eval
+        with:
+          toolchain-mode: installed
+          working-directory: ${{ runner.temp }}/installed-runtime
+          dependency-directory: node_modules
+          config: evals/promptfooconfig.yaml
+          args-json: '["--no-cache"]'
+      - name: Verify the caller-installed provider and assertion scored
+        env:
+          EVAL_STATUS: ${{ steps.package-eval.outputs.evaluation-status }}
+          EVAL_RESULTS: ${{ steps.package-eval.outputs.result-path }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          assert.equal(process.env.EVAL_STATUS, 'pass');
+          const {results: rows} = JSON.parse(readFileSync(process.env.EVAL_RESULTS, 'utf8')).results;
+          assert.equal(rows.length, 1);
+          assert.equal(rows[0].success, true);
+          assert.equal(rows[0].response.output, 'hello from the caller');
+          assert.equal(rows[0].gradingResult.componentResults[0].reason, 'Package assertion ran');
+          NODE
   behavior:
     name: Action behavior
     runs-on: ubuntu-latest
