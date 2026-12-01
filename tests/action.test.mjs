@@ -117,10 +117,7 @@ test("the source pin and setup paths resolve independently of the caller checkou
     assert.equal(child.status, 0, child.stderr);
     const values = outputs(await readFile(output, "utf8"));
     assert.equal((await json(resolve(directory, values.manifest))).packageManager, "pnpm@10.34.7");
-    assert.equal(
-      (await readFile(resolve(directory, values["node-version-file"]), "utf8")).trim(),
-      "22.22.1",
-    );
+    assert.equal(resolve(directory, values["node-version-file"]), join(root, ".node-version"));
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
