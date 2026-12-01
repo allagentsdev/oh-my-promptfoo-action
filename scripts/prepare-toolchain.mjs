@@ -9,9 +9,13 @@ const action = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const started = performance.now();
 const env = process.env;
 const requestedMode = env.OMP_TOOLCHAIN_MODE || "";
-const requestedPromptfoo = env.OMP_PROMPTFOO_VERSION || "latest";
+const requestedPromptfoo = env.OMP_PROMPTFOO_VERSION || "";
 const stableVersion = /^\d+\.\d+\.\d+$/;
-if (requestedPromptfoo !== "latest" && !stableVersion.test(requestedPromptfoo))
+if (
+  requestedPromptfoo &&
+  requestedPromptfoo !== "latest" &&
+  !stableVersion.test(requestedPromptfoo)
+)
   throw new Error("promptfoo-version must be latest or an exact stable version");
 const requestedDependencies = env.OMP_DEPENDENCY_DIRECTORY;
 const workingDirectory = resolve(env.OMP_WORKING_DIRECTORY || ".");
@@ -51,14 +55,14 @@ async function discoverInstall(checkout) {
 const live = (env.OMP_EXECUTION_MODE || "live") === "live";
 const autoDiscover =
   !requestedMode &&
-  requestedPromptfoo === "latest" &&
+  !requestedPromptfoo &&
   env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
   live &&
   env.OMP_CONFIG;
 const checkout = autoDiscover ? await realpath(env.GITHUB_WORKSPACE) : undefined;
 const discovered = checkout ? await discoverInstall(checkout) : undefined;
 const mode = requestedMode || (discovered ? "installed" : live ? "managed" : "source");
-if (mode !== "managed" && requestedPromptfoo !== "latest")
+if (mode !== "managed" && requestedPromptfoo)
   throw new Error("An explicit promptfoo-version requires managed mode");
 const output = async (values) => {
   if (process.argv[2] !== "--setup") values["toolchain-duration-ms"] = performance.now() - started;
@@ -106,7 +110,7 @@ if (mode !== "source") {
               },
             ),
           )
-        : requestedPromptfoo;
+        : requestedPromptfoo || promptfooVersion;
     if (typeof promptfooVersion !== "string" || !stableVersion.test(promptfooVersion))
       throw new Error("npm did not resolve promptfoo@latest to an exact stable version");
     execFileSync(

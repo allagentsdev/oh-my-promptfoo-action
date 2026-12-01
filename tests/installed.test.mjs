@@ -279,6 +279,7 @@ test("manual live setup discovers the closest checkout install without selecting
     await mkdir(install, { recursive: true });
     assert.equal(await setup(), "installed");
     assert.equal(await setup({ OMP_PROMPTFOO_VERSION: pin.promptfooVersion }), "managed");
+    assert.equal(await setup({ OMP_PROMPTFOO_VERSION: "latest" }), "managed");
     await assert.rejects(setup({ OMP_PROMPTFOO_VERSION: "^0.125.1" }), /promptfoo-version/);
     await assert.rejects(
       setup({ OMP_PROMPTFOO_VERSION: pin.promptfooVersion, OMP_TOOLCHAIN_MODE: "source" }),

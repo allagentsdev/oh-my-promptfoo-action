@@ -8,8 +8,8 @@ inputs:
     description: managed installs the published runtime; source builds the reviewed checkout; installed uses dependency-directory
     default: ""
   promptfoo-version:
-    description: Promptfoo npm version for managed mode (latest or an exact stable version)
-    default: "latest"
+    description: Override the managed Promptfoo version with latest or an exact stable version
+    default: ""
   dependency-directory:
     description: Caller-installed node_modules directory relative to working-directory; required only with toolchain-mode installed
     default: ""
