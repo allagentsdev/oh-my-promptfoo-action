@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/allagentsdev/oh-my-promptfoo.git",
-  "revision": "e9041e3d165e985f5c9ef6f1254cd6a75fc9569f",
+  "revision": "91a98056d8e075ce561b4bed46da15cdc25545d7",
   "installed": {
-    "packageVersion": "1.34.1",
+    "packageVersion": "1.34.2",
     "promptfooVersion": "0.125.1"
   }
 }
