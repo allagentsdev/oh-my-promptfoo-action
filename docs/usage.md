@@ -168,7 +168,7 @@ Report and replay runs default to source mode. To reuse an
 install explicitly, set both inputs as shown below.
 
 For environments that require their own dependency installation and registry
-controls, install exact `oh-my-promptfoo@1.34.1` and `promptfoo@0.125.1` pins through
+controls, install exact `oh-my-promptfoo@1.34.2` and `promptfoo@0.125.1` pins through
 your checked-in manifest/lockfile and approved registry before this step:
 
 ```yaml
