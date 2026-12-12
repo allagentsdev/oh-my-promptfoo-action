@@ -211,12 +211,15 @@ require('node:module').syncBuiltinESMExports();\n`,
         OMP_REPLAY_RESULTS: resultPaths["result-path"],
         OMP_ARGS: "[]",
         GITHUB_OUTPUT: replayOutput,
+        OMP_JOB_SUMMARY: "false",
         GITHUB_STEP_SUMMARY: join(temporary, "replay-summary.md"),
       },
     });
     const replayPaths = outputs(await readFile(replayOutput, "utf8"));
     assert.equal(replayPaths["evaluation-status"], "pass");
     assert.equal(replayPaths.replayed, "true");
+    await assert.rejects(readFile(join(temporary, "replay-summary.md")), { code: "ENOENT" });
+    assert.match(await readFile(replayPaths["summary-path"], "utf8"), /Replay/);
     assert.deepEqual(
       JSON.parse(await readFile(replayPaths["report-path"], "utf8")).cases,
       report.cases,

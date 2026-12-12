@@ -50,6 +50,10 @@ back to descriptions. The assertion pass count counts nested criteria; aggregate
 outcomes remain in the details. Grader prices use the package's documented
 recorded-price method and require matching recorded model identity.
 
+For a matrix with a combined report, set `job-summary: "false"` on each invocation.
+The action still writes the local Markdown at `summary-path` and exposes the score
+and result outputs. The calling workflow can publish one comparison for the run.
+
 ## Replay a scored result for formatting
 
 Select the replay result provider at runtime to render an approved scored-result

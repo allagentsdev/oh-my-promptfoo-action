@@ -43,6 +43,9 @@ inputs:
   suite-number:
     description: Legacy JSON suite reference; not displayed in reports or required for separate job cards
     default: "1"
+  job-summary:
+    description: Publish this invocation to the GitHub job summary
+    default: "true"
   public-labels:
     description: Publish authored suite/test IDs and descriptions, provider labels and assertion metric names; keep false for private labels
     default: "false"
@@ -167,6 +170,7 @@ runs:
       id: evaluate
       shell: bash
       env:
+        OMP_JOB_SUMMARY: ${{ inputs.job-summary }}
         OMP_ACTION_PATH: ${{ github.action_path }}
         OMP_EXECUTION_MODE: ${{ inputs.execution-mode }}
         OMP_REPLAY_RESULTS: ${{ inputs.replay-results }}
@@ -183,6 +187,7 @@ runs:
         OMP_SUITE_NUMBER: ${{ inputs.suite-number }}
         OMP_PUBLIC_LABELS: ${{ inputs.public-labels }}
       run: |
+        if [[ "$OMP_JOB_SUMMARY" == false ]]; then unset GITHUB_STEP_SUMMARY; fi
         node "$OMP_ACTION_PATH/scripts/evaluate.mjs"
     - name: Prepare the approved scored result
       id: scored
@@ -219,11 +224,13 @@ runs:
       if: ${{ !cancelled() && steps.upload.outputs.artifact-url != '' }}
       shell: bash
       env:
+        OMP_JOB_SUMMARY: ${{ inputs.job-summary }}
         OMP_REPORTING_PATH: ${{ steps.runtime.outputs.reporting-path }}
         OMP_SUMMARY_PATH: ${{ steps.evaluate.outputs.summary-path }}
         OMP_ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
         OMP_ARTIFACT_RETENTION_DAYS: ${{ inputs.artifact-retention-days }}
       run: |
+        if [[ "$OMP_JOB_SUMMARY" == false ]]; then unset GITHUB_STEP_SUMMARY; fi
         node --input-type=module <<'NODE'
         import { appendFile } from 'node:fs/promises';
         import { pathToFileURL } from 'node:url';
@@ -239,13 +246,16 @@ runs:
       if: ${{ !cancelled() && inputs.share == 'true' && steps.evaluate.outputs.results-available == 'true' }}
       shell: bash
       env:
+        OMP_JOB_SUMMARY: ${{ inputs.job-summary }}
         OMP_ACTION_PATH: ${{ github.action_path }}
         OMP_PROMPTFOO_CLI: ${{ steps.runtime.outputs.promptfoo-cli-path }}
         OMP_REPORTING_PATH: ${{ steps.runtime.outputs.reporting-path }}
         OMP_RESULT_PATH: ${{ steps.evaluate.outputs.result-path }}
         OMP_RESULT_DIRECTORY: ${{ steps.evaluate.outputs.artifact-directory }}
         OMP_SUMMARY_PATH: ${{ steps.evaluate.outputs.summary-path }}
-      run: node "$OMP_ACTION_PATH/scripts/share.mjs"
+      run: |
+        if [[ "$OMP_JOB_SUMMARY" == false ]]; then unset GITHUB_STEP_SUMMARY; fi
+        node "$OMP_ACTION_PATH/scripts/share.mjs"
     - name: Post the evaluation PR comment
       id: comment
       if: ${{ !cancelled() && inputs.post-comment == 'true' && steps.evaluate.outputs.report-path != '' }}
