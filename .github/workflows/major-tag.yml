@@ -1,0 +1,40 @@
+name: Advance major release tag
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  advance:
+    if: github.event.release.prerelease == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Advance the matching major tag
+        shell: bash
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          stable='^v(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$'
+          [[ "$VERSION" =~ $stable ]] || { echo "Skipping nonstandard release tag"; exit 0; }
+          major="${VERSION%%.*}"
+          ref="refs/tags/$major"
+          target=$(git rev-parse "refs/tags/$VERSION^{commit}")
+          [[ "$target" == "$RELEASE_SHA" ]] || { echo "::error::Release tag changed"; exit 1; }
+          git merge-base --is-ancestor "$target" HEAD || { echo "::error::Release is outside main"; exit 1; }
+
+          previous=$(git tag --list "$major" --format='%(objectname)')
+          if [[ -n "$previous" ]]; then
+            current=$(git tag --points-at "$ref^{commit}" --list "$major.*" | awk -v pattern="$stable" '$0 ~ pattern' | sort -V | tail -1)
+            [[ -n "$current" ]] || { echo "::error::Cannot identify current release"; exit 1; }
+            if [[ $(printf '%s\n' "$current" "$VERSION" | sort -V | tail -1) == "$current" ]]; then
+              echo "$major already points to $current"
+              exit 0
+            fi
+            git merge-base --is-ancestor "$ref^{commit}" "$target" || { echo "::error::Refusing to roll back $major"; exit 1; }
+          fi
+          git push --force-with-lease="$ref:$previous" origin "$target:$ref"
