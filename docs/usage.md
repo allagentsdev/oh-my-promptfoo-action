@@ -279,9 +279,13 @@ dependency versions together; do not substitute a floating source ref.
 ## Action releases
 
 Publish from a reviewed `main` commit after the Action behavior and hosted artifact
-checks pass. Update this changelog, create the immutable version tag and GitHub
-release, then advance the matching major tag. Consumers should pin the release's
-full commit SHA; moving major tags are available for callers that opt into updates.
+checks pass. Update the changelog and publish a stable GitHub release with an
+immutable `vX.Y.Z` tag. **Advance major release tag** moves the matching `vX`
+tag to that commit. It skips prereleases and older versions. If a concurrent
+update blocks the push, rerun the failed job to check the latest tag.
+
+Pin the full commit SHA to stay on a specific release. Use the major tag to
+receive compatible updates automatically.
 Action releases do not publish the provider package to npm.
 
 ### GitHub Marketplace
