@@ -2,11 +2,12 @@
 
 ## Unreleased
 
+- Pin the source and caller-installed runtimes to `oh-my-promptfoo@1.34.1` for per-test token reporting. Promptfoo remains at `0.125.1`.
+
 ## 1.6.3 - 2026-12-16
 
 - Use Node.js 22.24.0 for evaluation and reporting to pick up the December security fixes. The Promptfoo and oh-my-promptfoo versions stay unchanged.
 
-- Pin the source and caller-installed runtimes to `oh-my-promptfoo@1.34.1` for per-test token reporting. Promptfoo remains at `0.125.1`.
 ## 1.3.0 - 2026-11-27
 
 - Discover a matching installed runtime from the suite config directory on manual live evals, so callers can omit `toolchain-mode` and `dependency-directory`. Explicit inputs and the defaults for other runs are unchanged.
